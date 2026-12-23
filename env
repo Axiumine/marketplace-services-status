@@ -79,9 +79,9 @@ ALLOWED_HOSTS=
 
 # ── Quality gates ──────────────────────────────────────────────────────────────
 
-# Qodana Cloud token, read by qodana.sh and required by both git hooks in
-# .githooks/. Qodana 2023.2+ refuses to start without a token, so an empty
-# value here means the scan step blocks rather than being skipped.
+# Qodana Cloud token, read by qodana.sh for a local scan; CI reads its own from
+# Infisical. Qodana 2023.2+ refuses to start without a token, so an empty value
+# here means a local scan fails rather than being skipped.
 #
 # Per project: create a `marketplace-services-status` project of its own on qodana.cloud.
 # Reusing another repo's token files this app's reports under that project and

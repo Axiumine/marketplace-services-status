@@ -29,7 +29,7 @@ semgrep.sarif
 # the sandbox it copies the project into.
 .stryker-tmp/
 
-# Qodana — scan results (SARIF + report), written by .githooks/pre-commit and pre-push.
+# Qodana — scan results (SARIF + report), written by ./qodana.sh.
 # They pass --results-dir .qodana/results so the SARIF
 # is readable from this directory after a failed gate, rather than from under
 # ~/.cache/JetBrains/Qodana/<project-hash>/. Both are ignored, or every gate
