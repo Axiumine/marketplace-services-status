@@ -3,7 +3,8 @@
 The local control panel for the platform's systemd **user** units: a Koa + `ws` server on port 2901
 that runs one batched `systemctl show` per tick, TCP-probes each configured port, and streams the
 snapshot to a browser page that can start, stop and restart units and tail their journal. A repo of its
-own, tracked by the parent workspace as a submodule (ADR-060, ADR-031), gated by its own `.githooks/`.
+own, tracked by the parent workspace as a submodule (ADR-060, ADR-031), gated by its own CI
+(`.github/workflows/gates.yml`).
 
 **Read parent first** — [`../CLAUDE.md`](https://github.com/Axiumine/fullstack-marketplace-blueprint/blob/main/CLAUDE.md)
 
@@ -22,12 +23,10 @@ anywhere.
 
 ## ⚠️ NEVER run the mutation gate by hand
 
-`yarn test:mutation` is **hook-only** — it runs when `pre-push` calls it, never on demand, never for one
+`yarn test:mutation` is **CI-only** — `.github/workflows/gates.yml` runs it, never on demand, never for one
 file, never to confirm a survivor is fixed. Never invoke `stryker` directly either. A survivor is
 answered by writing the test it names; to reproduce one, apply the mutant by hand and run `yarn test`
 (seconds, and names the tests that should have failed). Full rationale in [`REPO.md`](./REPO.md).
-⚠️ Since ADR-055 the script has a second caller, `.github/workflows/gates.yml`, which runs it on
-every pull request — two callers, both automated, and a hand is neither.
 
 ## Hard rules and traps
 
@@ -68,11 +67,10 @@ one of those lines "for clarity" is how the mutation gate goes red.
 
 - **100% statements, branches, functions and lines; mutation `break: 100`. Never lower either** — a
   change that needs a threshold lowered needs a test instead, never a smaller number.
-- **This repo's own hooks gate it** — `pre-commit` runs the secret guard, then `yarn typecheck` +
-  `yarn test:cov` + Qodana when a non-markdown path is staged; `pre-push` runs the full unscoped chain
-  including mutation. Why the split, and what `coverage-audit.mjs` proves beyond vitest: [`REPO.md`](./REPO.md).
-- **Semgrep is a push-only gate.** Bypass for a Docker outage, never for a finding:
-  `SKIP_SEMGREP=1 git push`.
+- **Hooks are light, CI gates** — `pre-commit` runs the guards, then `yarn typecheck` when a relevant path is
+  staged; `pre-push` runs `yarn typecheck`. Semgrep, trivy, coverage and mutation run in CI (`gates.yml`), Qodana
+  on a `v*` tag. Why, and what `coverage-audit.mjs` proves beyond vitest: [`REPO.md`](./REPO.md).
+- **Semgrep is a CI gate** (`gates.yml`): a finding is fixed, never bypassed.
 - A change here is one commit in this repo plus one in the parent bumping the submodule pointer
   (ADR-031). **Never commit on `main`** — branch first with
   `git switch -c <type>/<slug>`; merging into `main` is the user's decision alone.

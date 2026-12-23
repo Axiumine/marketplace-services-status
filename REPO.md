@@ -5,13 +5,13 @@ keeps the identity, routing table and hard rules; read that first. Nothing here 
 it explains why the rules in `CLAUDE.md` exist, or documents an implementation detail you look up only
 when you are about to touch the code it describes.
 
-## Why `yarn test:mutation` is hook-only
+## Why `yarn test:mutation` is CI-only
 
-`yarn test:mutation` is **hook-only**. It runs when the `pre-push` hook calls it and at no other time —
+`yarn test:mutation` is **CI-only**. `.github/workflows/gates.yml` runs it and no git hook does —
 not to check a change, not before a commit, not on one file, not to confirm a survivor is fixed. Do not
 invoke `stryker` directly either.
 
-This does not weaken anything: the threshold stays 100, `pre-push` still blocks, and no survivor is ever
+This does not weaken anything: the threshold stays 100, the CI `gates` check still blocks, and no survivor is ever
 answered by lowering a number. What changes is **who starts the run**. A full pass costs tens of minutes
 and holds the whole machine at 28 workers while it lasts, so an on-demand run is time taken from the
 person waiting for the work.
@@ -19,7 +19,7 @@ person waiting for the work.
 Go through the package script if a run is ever authorised — never `npx stryker run`, which skips whatever
 the script sets up around it.
 
-A survivor is answered by writing the test it names and letting the next push run the gate. If a mutant
+A survivor is answered by writing the test it names and letting the next CI run prove it. If a mutant
 has to be reproduced first, apply it by hand in the source and run `yarn test` — that is seconds, it
 names the tests that should have failed, and it costs nobody the machine.
 
@@ -34,22 +34,20 @@ names the tests that should have failed, and it costs nobody the machine.
   is now the only gate, and the audit fails on any tracked file under `src/` that no glob of it
   matches: today the nine stylesheets, each named in `coverage-exempt.txt` with its reason. A new
   file there takes the run red, and the answer is a test or a named line, never a wider glob.
-- **This repo's own hooks are what gate it.** `pre-commit` runs the secret guard on every commit and,
-  when a non-markdown path is staged, `yarn typecheck` then `yarn test:cov` then Qodana; `pre-push` runs
-  unscoped — `semgrep:ci` → trivy → scorecard floor → `typecheck` → `test:cov` → `test:mutation` →
-  Qodana — because `pre-commit` never fires for a merge commit and never saw a `--no-verify` one.
+- **CI is what gates it.** `.github/workflows/gates.yml` runs `semgrep:ci` → trivy → `typecheck` → `test:cov` →
+  `test:mutation` (no lint: this package has none), the Scorecard floor in its own job, and Qodana on a `v*` tag.
+  `pre-commit` runs the guards and, when a relevant path is staged, `yarn typecheck`; `pre-push` runs
+  `yarn typecheck`.
 - ⚠️ **`yarn build` type-checks `src/` and nothing else.** `tsconfig.json` has `rootDir: ./src`, so
   until 2026-09-20 `test/` was read as TypeScript by nothing at all — vitest strips types — and seven
   errors were sitting there. `yarn typecheck` is `tsconfig.test.json`: the same options over `src/`,
   `test/`, `systemd/generate.mjs` and the vitest configs, `noEmit`, with `module`/`moduleResolution`
   set to what vitest actually runs (`ESNext`/`bundler`) and `allowJs` for the two JavaScript files the
   tests import.
-- **Semgrep is a push gate, and push-only.** It was in no hook at all until 2026-08-13 — `yarn semgrep`
-  was a manual step nobody was obliged to run. `pre-push` now runs `yarn semgrep:ci` (the `--error`
-  variant) first, because at ~3 s it is the cheapest gate here by an order of magnitude. Push is also
-  the only place it can be trusted: semgrep scans **files git already tracks**, so a brand-new file is
-  invisible to a "clean" scan until it is committed — which, at push time, everything being pushed is.
-  Bypass for a Docker outage, never for a finding: `SKIP_SEMGREP=1 git push`.
+- **Semgrep is a CI gate.** It was in no hook at all until 2026-08-13 — `yarn semgrep` was a manual step nobody
+  was obliged to run. The `gates` job runs `yarn semgrep:ci` (the `--error` variant) first, because at ~3 s it is
+  the cheapest gate by an order of magnitude. ⚠️ Semgrep scans **files git already tracks**, so a brand-new file
+  is invisible to a "clean" local scan until it is committed.
 
 ## Property tests (fast-check)
 
