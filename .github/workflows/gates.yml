@@ -11,6 +11,7 @@
 #
 # Jobs:
 #   gates            every pull request, every push to main and every `v*` tag.
+#                    On a tag it runs without mutation.
 #   scorecard-floor  every pull request and push to main: scores the repository on GitHub against .scorecard-floor. Not a
 #                    required check.
 #   qodana           a `v*` tag only, after `gates`.
@@ -123,7 +124,8 @@ jobs:
         run: yarn test:cov
 
       - name: Gate 6 - mutation score 100 (yarn test:mutation)
-        if: steps.scripts.outputs.mutation == 'true'
+        # Not on a tag: its commit was gated on main, and the tag runs this job for the Qodana scan that needs it.
+        if: steps.scripts.outputs.mutation == 'true' && !startsWith(github.ref, 'refs/tags/v')
         run: yarn test:mutation
 
       # The Qodana job of a release reads this report (qodana.yaml holds coverage at 100). An lcov file holds paths and hit
