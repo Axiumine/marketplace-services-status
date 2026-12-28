@@ -78,15 +78,3 @@ AUTH_TOKEN=
 ALLOWED_HOSTS=
 
 # ── Quality gates ──────────────────────────────────────────────────────────────
-
-# Qodana Cloud token, read by qodana.sh for a local scan; CI reads its own from
-# Infisical. Qodana 2023.2+ refuses to start without a token, so an empty value
-# here means a local scan fails rather than being skipped.
-#
-# Per project: create a `marketplace-services-status` project of its own on qodana.cloud.
-# Reusing another repo's token files this app's reports under that project and
-# corrupts its baseline.
-#
-# Never commit a real value here — this file is the committed placeholder
-# template; the real token lives only in the gitignored .env.
-QODANA_TOKEN=
